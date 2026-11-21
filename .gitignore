@@ -1,0 +1,16 @@
+# Virtual environment (large, machine-specific, can be recreated)
+.venv/
+
+# Secrets such as API keys (must NEVER go to GitHub)
+.env
+
+# Python cache files (auto-generated)
+__pycache__/
+*.pyc
+
+# Generated data (we regenerate it with a script instead)
+data/raw/
+data/clean/
+
+# Vector database files (rebuilt from data later)
+chroma_db/
