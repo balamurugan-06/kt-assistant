@@ -190,11 +190,120 @@ TICKETS = [
     },
 ]
 
+WIKI_PAGES = [
+    {
+        "filename": "order-placement-flow.md",
+        "title": "Order Placement Flow",
+        "author": "anita.s",
+        "last_updated": "2025-02-12",
+        "body": """
+# Order Placement Flow
+
+## Overview
+When a customer clicks "Place Order", the website calls the POST /orders endpoint.
+
+## Validation rules
+1. The cart must not be empty.
+2. Each item quantity must be between 1 and 10.
+3. Stock is reserved for 15 minutes while the customer completes payment.
+
+## After payment
+If payment succeeds, the order moves to CONFIRMED. If payment fails, the stock reservation is released after 15 minutes.
+
+## Order statuses
+PLACED -> CONFIRMED -> SHIPPED -> DELIVERED. An order can be CANCELLED only before it is SHIPPED.
+""",
+    },
+    {
+        "filename": "payment-integration.md",
+        "title": "Payment Integration",
+        "author": "ravi.k",
+        "last_updated": "2025-04-22",
+        "body": """
+# Payment Integration
+
+## Gateway
+We use the PayFlow gateway for card and UPI payments. Gateway credentials are stored in the secrets vault under payflow/prod. Never put them in code.
+
+## Timeout and retries
+The gateway timeout is 10 seconds. Failed payments are retried 3 times with a 5 second gap between attempts.
+
+## Webhooks
+PayFlow sends a webhook when a payment succeeds, fails or is refunded. Details to be added.
+""",
+    },
+    {
+        "filename": "inventory-sync-job.md",
+        "title": "Inventory Sync Job",
+        "author": "anita.s",
+        "last_updated": "2025-06-10",
+        "body": """
+# Inventory Sync Job
+
+## What it does
+The job runs every night at 01:00 IST. It pulls stock levels from the warehouse API and updates the products table.
+
+## Releasing reserved stock
+Since ticket OMS-125, the job also releases stock that was reserved by cancelled orders.
+
+## Running it manually
+Run: python inventory_sync.py --date YYYY-MM-DD
+
+## If it fails
+Check the log file logs/inventory_sync.log. Most failures are caused by changes in the warehouse API.
+""",
+    },
+    {
+        "filename": "new-joiner-guide.md",
+        "title": "New Joiner Guide",
+        "author": "arjun.m",
+        "last_updated": "2025-09-01",
+        "body": """
+# New Joiner Guide
+
+## First week checklist
+1. Collect your laptop and VPN access from IT.
+2. Read these wiki pages: Order Placement Flow, Payment Integration, Inventory Sync Job.
+3. Ask your buddy to walk you through a UAT deployment.
+
+## Who to ask
+- Payments: ravi.k
+- Inventory: anita.s
+- Deployments: deepak.t
+- Production support: mohan.r
+""",
+    },
+    {
+        "filename": "delivery-partners.md",
+        "title": "Delivery Partners",
+        "author": "priya.n",
+        "last_updated": "2025-11-20",
+        "body": """
+# Delivery Partners
+
+TODO
+""",
+    },
+]
 
 def write_json(data: list[dict], file_path: Path) -> None:
     file_path.parent.mkdir(parents=True, exist_ok=True)
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
+
+def write_wiki_pages(pages: list[dict], folder: Path) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    for page in pages:
+        front_matter = (
+            "---\n"
+            f"title: {page['title']}\n"
+            f"author: {page['author']}\n"
+            f"last_updated: {page['last_updated']}\n"
+            "---\n\n"
+        )
+        content = front_matter + page["body"].strip() + "\n"
+        file_path = folder / page["filename"]
+        file_path.write_text(content, encoding="utf-8")
 
 
 def main() -> None:
@@ -204,6 +313,9 @@ def main() -> None:
     write_json(TICKETS, RAW_DIR / "jira_tickets.json")
     unique_ids = {ticket["ticket_id"] for ticket in TICKETS}
     print(f"Wrote {len(TICKETS)} tickets ({len(unique_ids)} unique IDs)")
+
+    write_wiki_pages(WIKI_PAGES, RAW_DIR / "wiki")
+    print(f"Wrote {len(WIKI_PAGES)} wiki pages")
 
 
 if __name__ == "__main__":
