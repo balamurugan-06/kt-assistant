@@ -307,6 +307,67 @@ COMMITS = [
     {"commit_id": "c14c6f9", "author": "deepak.t", "date": "2026-10-14", "files_changed": "scripts/deploy.sh",                     "message": "OMS-160 Show clear error when deploy-uat access is missing"},
 ]
 
+MEETING_NOTES = [
+    {
+        "filename": "2026-06-25_kt-inventory_anita.txt",
+        "text": """
+kt session - inventory  (anita -> priya)
+date: 25 jun 2026
+
+- sync job runs nightly 01:00 IST, pulls stock from warehouse api
+- if it fails check logs/inventory_sync.log first
+- warehouse api changed date format once (see OMS-147), parser accepts both now
+- to rerun for a missed day: python inventory_sync.py --date YYYY-MM-DD
+- reserved stock for cancelled orders released in same job (OMS-125)
+- pls ask deepak for server access, i couldnt add you
+
+ran out of time, didnt cover the warehouse api auth setup.
+mail me if stuck: anita.sharma@nimbustech.example
+""",
+    },
+    {
+        "filename": "2026-08-10_support-handover_mohan.txt",
+        "text": """
+support handover - mohan to meera
+10 aug 2026
+
+P1 incidents:
+- payments failing -> check payflow status page first, then our logs. if its our side ask ravi (only one who knows the payment code)
+- stock counts wrong -> almost always the nightly sync failed, rerun it (see inventory wiki)
+- delivery status stuck -> courier webhook secret may have expired (happened w/ shipfast, OMS-137)
+
+client contact at urbancart ops: suresh, +91 91234 56789, suresh.ops@urbancart.example
+only call suresh for P1, for everything else raise in the shared jira board
+
+tip: during sale days keep the payflow dashboard open, timeouts show there before customers complain
+
+my number if something is really urgent: 98765 43210
+""",
+    },
+    {
+        "filename": "2026-11-20_kt-payments_ravi.txt",
+        "text": """
+KT payments - session 1
+presenter: ravi | attendees: priya, kiran, arjun (joined late)
+
+timeout + retries
+- gateway timeout is 30s now (changed in OMS-142, config/payment.yaml). wiki still says 10s, need to update
+- 3 retries, 5s gap
+
+webhooks
+- payflow posts to /webhooks/payflow for success, failure and refund
+- we verify the signature using the secret in vault at payflow/webhook-secret
+- UPI refunds come with a diffrent payment_type field, handled seperately in refund_handler.py (OMS-153)
+- if a webhook is missed the order stays PENDING, can replay it from the payflow dashboard
+
+session 2 (reconciliation job) - not done yet, need to schedule before dec 31
+the nightly reconciliation job matches our payments with payflow settlement report. nobody else has run it.
+
+questions after kt -> ravi.kumar@nimbustech.example or whatsapp 99887 76655
+""",
+    },
+]
+
 def write_json(data: list[dict], file_path: Path) -> None:
     file_path.parent.mkdir(parents=True, exist_ok=True)
     with open(file_path, "w", encoding="utf-8") as f:
@@ -333,6 +394,12 @@ def write_csv(rows: list[dict], file_path: Path) -> None:
         writer.writeheader()
         writer.writerows(rows)
 
+def write_text_files(files: list[dict], folder: Path) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    for item in files:
+        file_path = folder / item["filename"]
+        file_path.write_text(item["text"].strip() + "\n", encoding="utf-8")
+
 def main() -> None:
     write_json(TEAM, RAW_DIR / "team.json")
     print(f"Wrote {len(TEAM)} team members")
@@ -346,6 +413,9 @@ def main() -> None:
 
     write_csv(COMMITS, RAW_DIR / "git_commits.csv")
     print(f"Wrote {len(COMMITS)} commits")
+
+    write_text_files(MEETING_NOTES, RAW_DIR / "meeting_notes")
+    print(f"Wrote {len(MEETING_NOTES)} meeting notes")
 
 
 if __name__ == "__main__":
