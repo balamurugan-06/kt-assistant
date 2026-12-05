@@ -1,3 +1,7 @@
+import csv
+import json
+from pathlib import Path
+
 import json
 from pathlib import Path
 
@@ -286,6 +290,23 @@ TODO
     },
 ]
 
+COMMITS = [
+    {"commit_id": "c01a7e2", "author": "anita.s",  "date": "2025-01-20", "files_changed": "orders/api.py;orders/validation.py",    "message": "OMS-101 Add POST /orders endpoint"},
+    {"commit_id": "c02b3f1", "author": "anita.s",  "date": "2025-02-07", "files_changed": "orders/validation.py",                  "message": "OMS-101 Add item quantity limits"},
+    {"commit_id": "c03d8a4", "author": "ravi.k",   "date": "2025-03-18", "files_changed": "payment/gateway.py;config/payment.yaml", "message": "OMS-118 Integrate PayFlow gateway"},
+    {"commit_id": "c04e1b9", "author": "ravi.k",   "date": "2025-04-15", "files_changed": "payment/retry.py",                      "message": "OMS-118 Add retry logic for failed payments"},
+    {"commit_id": "c05f6c2", "author": "anita.s",  "date": "2025-06-06", "files_changed": "inventory/inventory_sync.py",           "message": "OMS-125 Release reserved stock for cancelled orders"},
+    {"commit_id": "c06a2d7", "author": "deepak.t", "date": "2025-08-20", "files_changed": "scripts/deploy.sh",                     "message": "OMS-131 Automate UAT deployment"},
+    {"commit_id": "c07b9e3", "author": "priya.n",  "date": "2025-11-12", "files_changed": "delivery/webhooks.py",                  "message": "OMS-137 Fix ShipFast webhook signature check"},
+    {"commit_id": "c08c4f8", "author": "priya.n",  "date": "2025-11-13", "files_changed": "monitoring/alerts.py",                  "message": "OMS-137 Alert when webhook failures exceed 5 per hour"},
+    {"commit_id": "c09d5a1", "author": "ravi.k",   "date": "2026-03-05", "files_changed": "config/payment.yaml",                   "message": "OMS-142 Increase gateway timeout from 10s to 30s"},
+    {"commit_id": "c10e7b6", "author": "anita.s",  "date": "2026-05-18", "files_changed": "inventory/inventory_sync.py",           "message": "OMS-147 Accept both date formats from warehouse API"},
+    {"commit_id": "c11f3c2", "author": "kiran.p",  "date": "2026-06-02", "files_changed": "README.md",                             "message": "fix typo"},
+    {"commit_id": "c12a8d4", "author": "ravi.k",   "date": "2026-07-29", "files_changed": "payment/refund_handler.py",             "message": "OMS-153 Handle UPI refund webhooks"},
+    {"commit_id": "c13b1e5", "author": "kiran.p",  "date": "2026-09-10", "files_changed": "orders/models.py",                      "message": "OMS-158 WIP add cancellation_reason column"},
+    {"commit_id": "c14c6f9", "author": "deepak.t", "date": "2026-10-14", "files_changed": "scripts/deploy.sh",                     "message": "OMS-160 Show clear error when deploy-uat access is missing"},
+]
+
 def write_json(data: list[dict], file_path: Path) -> None:
     file_path.parent.mkdir(parents=True, exist_ok=True)
     with open(file_path, "w", encoding="utf-8") as f:
@@ -305,6 +326,12 @@ def write_wiki_pages(pages: list[dict], folder: Path) -> None:
         file_path = folder / page["filename"]
         file_path.write_text(content, encoding="utf-8")
 
+def write_csv(rows: list[dict], file_path: Path) -> None:
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(file_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
 
 def main() -> None:
     write_json(TEAM, RAW_DIR / "team.json")
@@ -316,6 +343,9 @@ def main() -> None:
 
     write_wiki_pages(WIKI_PAGES, RAW_DIR / "wiki")
     print(f"Wrote {len(WIKI_PAGES)} wiki pages")
+
+    write_csv(COMMITS, RAW_DIR / "git_commits.csv")
+    print(f"Wrote {len(COMMITS)} commits")
 
 
 if __name__ == "__main__":
