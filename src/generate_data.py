@@ -368,12 +368,81 @@ questions after kt -> ravi.kumar@nimbustech.example or whatsapp 99887 76655
     },
 ]
 
+RUNBOOKS = [
+    {
+        "filename": "uat-deployment.md",
+        "title": "UAT Deployment",
+        "author": "deepak.t",
+        "last_updated": "2025-08-30",
+        "body": """
+# UAT Deployment
+
+## Before you start
+1. Connect to the office VPN.
+2. Pull the latest code: git pull origin main
+
+## Deploy
+3. Run: ./scripts/deploy.sh --env uat
+4. The script takes about 10 minutes. Do not close the terminal.
+
+## Verify
+5. Open https://uat.urbancart.example/health and check it shows status OK.
+6. Place one test order using the test card in the secrets vault under payflow/test-card.
+
+## Rollback
+If the health check fails, run: ./scripts/deploy.sh --env uat --rollback
+""",
+    },
+    {
+        "filename": "payment-incident-response.md",
+        "title": "Payment Incident Response",
+        "author": "mohan.r",
+        "last_updated": "2026-04-02",
+        "body": """
+# Payment Incident Response
+
+## When to use this
+Use this runbook when customers report payment failures or the payment failure alert fires.
+
+## Steps
+1. Check the PayFlow status page. If PayFlow reports an outage, inform the client and wait.
+2. Check logs/payment.log for timeout or signature errors.
+3. Since OMS-142 the gateway timeout is 30 seconds. If responses are slower than that, the gateway is overloaded.
+4. If more than 100 payments fail in one hour, raise a P1 incident in Jira.
+
+## Escalation
+Escalate to ravi.k for anything related to the payment code.
+""",
+    },
+    {
+        "filename": "production-deployment.md",
+        "title": "Production Deployment",
+        "author": "deepak.t",
+        "last_updated": "2026-01-15",
+        "body": """
+# Production Deployment
+
+## Rules
+- Production deployments happen only on Tuesday or Thursday after 22:00 IST.
+- Every deployment needs written approval from the UrbanCart change board.
+
+## Deploy
+1. Confirm the same build passed UAT.
+2. Run: ./scripts/deploy.sh --env prod
+3. Watch the payment and order dashboards for 30 minutes.
+
+## Rollback
+TBD
+""",
+    },
+]
+
 def write_json(data: list[dict], file_path: Path) -> None:
     file_path.parent.mkdir(parents=True, exist_ok=True)
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
 
-def write_wiki_pages(pages: list[dict], folder: Path) -> None:
+def write_markdown_pages(pages: list[dict], folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     for page in pages:
         front_matter = (
@@ -408,7 +477,7 @@ def main() -> None:
     unique_ids = {ticket["ticket_id"] for ticket in TICKETS}
     print(f"Wrote {len(TICKETS)} tickets ({len(unique_ids)} unique IDs)")
 
-    write_wiki_pages(WIKI_PAGES, RAW_DIR / "wiki")
+    write_markdown_pages(WIKI_PAGES, RAW_DIR / "wiki")
     print(f"Wrote {len(WIKI_PAGES)} wiki pages")
 
     write_csv(COMMITS, RAW_DIR / "git_commits.csv")
@@ -416,6 +485,9 @@ def main() -> None:
 
     write_text_files(MEETING_NOTES, RAW_DIR / "meeting_notes")
     print(f"Wrote {len(MEETING_NOTES)} meeting notes")
+
+    write_markdown_pages(RUNBOOKS, RAW_DIR / "runbooks")
+    print(f"Wrote {len(RUNBOOKS)} runbooks")
 
 
 if __name__ == "__main__":
