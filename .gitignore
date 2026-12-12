@@ -11,6 +11,8 @@ __pycache__/
 # Generated data (we regenerate it with a script instead)
 data/raw/
 data/clean/
+data/staging/
 
 # Vector database files (rebuilt from data later)
 chroma_db/
+
